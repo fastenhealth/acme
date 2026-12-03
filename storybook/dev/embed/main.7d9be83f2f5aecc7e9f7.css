@@ -1011,9 +1011,6 @@ video {
   white-space: nowrap;
   border-width: 0;
 }
-.visible {
-  visibility: visible;
-}
 .static {
   position: static;
 }
@@ -1212,9 +1209,6 @@ video {
 .select-all {
   -webkit-user-select: all;
           user-select: all;
-}
-.resize {
-  resize: both;
 }
 .grid-cols-\[auto\2c minmax\(0\2c 1fr\)\] {
   grid-template-columns: auto minmax(0,1fr);
