@@ -204,6 +204,11 @@
             flex-shrink: 0;
         }
 
+        .control-sidebar__panel > [hidden],
+        .share-wrapper > [hidden] {
+            display: none;
+        }
+
         .event-terminal {
             width: 100%;
             border-radius: 12px;
@@ -289,6 +294,7 @@
         const environmentConfig = {
             prod: {
                 assetBaseUrl: 'https://cdn.fastenhealth.com/connect/v5/',
+                bridgeConnectUrl: 'https://api.connect.fastenhealth.com/v1/bridge/connect',
                 apiModes: {
                     test: {
                         publicId: 'public_test_6f5j7qj54rlyajv6u8r36z0iu5v9qjf87f77tzl3k6ezu',
@@ -302,6 +308,7 @@
             },
             dev: {
                 assetBaseUrl: 'https://cdn.fastenhealth.com/connect/dev-element-dev/',
+                bridgeConnectUrl: 'https://api.connect.fastenlabs.com/v1/bridge/connect',
                 apiModes: {
                     test: {
                         publicId: 'public_test_c0p7aft8apvyp1d23xe87mt1lshuc5yiroz61drsir571',
@@ -372,9 +379,35 @@
                     <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform" :class="apiMode === 'live' ? 'translate-x-5' : 'translate-x-0'"></span>
                 </span>
             </button>
+            <label for="bridge-mode" class="block text-sm font-medium text-gray-700">Bridge mode</label>
+            <select
+                    id="bridge-mode"
+                    x-model="bridgeMode"
+                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+                <option value="websocket" selected>WebSocket</option>
+                <option value="redirect">Redirect</option>
+            </select>
         </div>
 
-        <fieldset aria-describedby="branding-help" class="min-w-0 space-y-2">
+        <form id="redirect-connect" hidden :hidden="bridgeMode !== 'redirect'" @submit.prevent="startRedirect" class="space-y-2 px-3">
+            <template x-for="parameter in ['brand_id', 'portal_id', 'endpoint_id']" :key="parameter">
+                <label class="block space-y-1 text-sm font-medium text-gray-700">
+                    <span x-text="parameter"></span>
+                    <input
+                            :name="parameter"
+                            x-model.trim="redirectProvider[parameter]"
+                            type="text"
+                            required
+                            autocomplete="off"
+                            spellcheck="false"
+                            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                </label>
+            </template>
+        </form>
+
+        <fieldset :hidden="bridgeMode !== 'websocket'" aria-describedby="branding-help" class="min-w-0 space-y-2">
             <legend class="px-3 text-sm font-semibold text-gray-700">Branding</legend>
             <p id="branding-help" class="px-3 text-xs text-gray-500">Choose a preset, then open the widget.</p>
             <template x-for="(preset, key) in brandingPresets" :key="key">
@@ -388,7 +421,7 @@
             </template>
         </fieldset>
 
-        <nav class="sidebar-nav">
+        <nav :hidden="bridgeMode !== 'websocket'" class="sidebar-nav">
             <button
                     @click="toggleSearchOnly"
                     :class="{ 'bg-indigo-50 text-indigo-600': searchOnly, 'text-gray-700 hover:bg-gray-100': !searchOnly }"
@@ -557,7 +590,7 @@
             </button>
         </nav>
 
-        <details id="event-terminal" class="event-terminal">
+        <details :hidden="bridgeMode !== 'websocket'" id="event-terminal" class="event-terminal">
             <summary>
                 <span>Event Bus Terminal</span>
                 <span id="event-terminal-count" class="event-terminal__count">0 events</span>
@@ -588,7 +621,18 @@
         </form>
         <p class="footer">Your information is handled with the utmost security and in full compliance with HIPAA regulations.</p>
     </div>
+    <button
+            type="submit"
+            form="redirect-connect"
+            hidden
+            :hidden="bridgeMode !== 'redirect'"
+            :disabled="!redirectProvider.brand_id || !redirectProvider.portal_id || !redirectProvider.endpoint_id"
+            class="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50"
+    >
+        Share Records
+    </button>
     <fasten-stitch-element
+            :hidden="bridgeMode !== 'websocket'"
             external-id="1235-123412-123123$^#*@(!"
             :public-id="publicId"
             :search-only="searchOnly"
@@ -609,8 +653,9 @@
 
     ></fasten-stitch-element>
 
-    <h1>RECONNECT ELEMENT</h1>
+    <h1 :hidden="bridgeMode !== 'websocket'">RECONNECT ELEMENT</h1>
     <fasten-stitch-element
+            :hidden="bridgeMode !== 'websocket'"
             external-id="1235-123412-123123$^#*@(!"
             :public-id="apiConfig.publicId"
             search-only="true"
@@ -740,6 +785,19 @@
                 showSplash: false,
                 environment,
                 apiMode: 'test',
+                bridgeMode: 'websocket',
+                redirectProviders: {
+                    test: {
+                        brand_id: 'e16b9952-8885-4905-b2e3-b0f04746ed5c',
+                        portal_id: '2727ec27-67e9-475a-bea1-423102beaa1d',
+                        endpoint_id: '8e2f5de7-46ac-4067-96ba-5e3f60ad52a4',
+                    },
+                    live: {
+                        brand_id: '4ebab183-305d-4281-b70f-fab54f2db64a',
+                        portal_id: '97a9baec-32a2-475c-8538-f974d3e5b9eb',
+                        endpoint_id: '3a2d55e2-f1e3-444b-ae5e-6e4796406218',
+                    },
+                },
                 invalidConfig: false,
                 staticBackdrop: false,
                 tefcaMode: false,
@@ -786,6 +844,24 @@
 
                 get apiConfig() {
                     return environmentConfig.apiModes[this.apiMode];
+                },
+                get redirectProvider() {
+                    return this.redirectProviders[this.apiMode];
+                },
+                startRedirect() {
+                    const {brand_id, portal_id, endpoint_id} = this.redirectProvider;
+                    if (this.bridgeMode !== 'redirect' || !brand_id || !portal_id || !endpoint_id) {
+                        return;
+                    }
+                    const url = new URL(environmentConfig.bridgeConnectUrl);
+                    url.search = new URLSearchParams({
+                        connect_mode: 'redirect',
+                        public_id: this.apiConfig.publicId,
+                        brand_id,
+                        portal_id,
+                        endpoint_id,
+                    });
+                    window.location.assign(url.href);
                 },
                 get publicId() {
                     return this.invalidConfig ? 'invalid_config_public_id' : this.apiConfig.publicId;
